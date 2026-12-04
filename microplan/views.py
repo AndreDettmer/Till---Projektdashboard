@@ -75,6 +75,45 @@ def warn_sources(db):
     return [source for source in repo.sources(db) if source["error"]]
 
 
+def assigned_budgets(db, start, end):
+    budgets = planning.project_budgets(db, now(), start, end)
+    by_id = {p["id"]: p for p in budgets}
+    by_person = {}
+    for link in repo.rows(db, "SELECT DISTINCT employee_id, project_id FROM project_employee"):
+        by_person.setdefault(link["employee_id"], []).append(by_id[link["project_id"]])
+    return budgets, by_person
+
+
+@bp.get("/jahr")
+def year_view():
+    db = get_db()
+    try:
+        config = filters(db)
+        year = int(request.args.get("year", today().year))
+        if not 1900 <= year <= 2200:
+            raise ValueError("Jahr außerhalb des gültigen Bereichs.")
+    except ValueError:
+        abort(400, description="Bitte ein Jahr zwischen 1900 und 2200 wählen.")
+    boundaries = [date(year, m, 1) for m in range(1, 13)] + [date(year + 1, 1, 1)]
+    months = [(a, b - DAY) for a, b in zip(boundaries, boundaries[1:])]
+    plan = planning.daily_plan(db, config["selected"], boundaries[0], boundaries[-1])
+    grid = []
+    for person in config["selected"]:
+        days = plan[person["id"]]
+        cells = []
+        for first, last in months:
+            part = days[(first - boundaries[0]).days:(last - boundaries[0]).days + 1]
+            cells.append(planning.team_summary([planning.person_summary([d]) for d in part]))
+        grid.append((person, cells))
+    budgets, by_person = assigned_budgets(db, boundaries[0], boundaries[-1])
+    visible = {p["id"] for employee in config["selected"] for p in by_person.get(employee["id"], [])}
+    projects = [p for p in budgets if p["starts"] < boundaries[-1].isoformat()
+                and p["ends"] >= boundaries[0].isoformat()
+                and (not (config["team_id"] or config["employee_id"]) or p["id"] in visible)]
+    return render_template("year.html", title="Jahresübersicht", year=year, months=months, grid=grid,
+                           projects=projects, stale=warn_sources(db), **config)
+
+
 @bp.get("/")
 def overview():
     db = get_db()
@@ -97,7 +136,8 @@ def overview():
     totals = [planning.team_summary([cells[i] for _, cells in grid]) for i in range(len(weeks))]
     summary = planning.team_summary([cell for _, cells in grid for cell in cells])
     return render_template("overview.html", title="Kapazitätsplanung", start=start, end=end - DAY, weeks=weeks,
-                           grid=grid, totals=totals, summary=summary, stale=warn_sources(db), **config)
+                           grid=grid, totals=totals, summary=summary, stale=warn_sources(db),
+                           by_person=assigned_budgets(db, start, end)[1], **config)
 
 
 @bp.get("/woche")
@@ -461,3 +501,4 @@ def work_region(key):
     except ValueError as error:
         flash(str(error), "error")
     return redirect(url_for("web.month", month=request.form.get("month"), _anchor="feiertagsregion"))
+

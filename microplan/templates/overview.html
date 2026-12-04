@@ -17,16 +17,18 @@
   <article class="stat"><span class="stat-icon coral" aria-hidden="true">!</span><div><h2>Überplant</h2><strong>{{ summary.over|hours if summary.over or not summary.unknown_days else '—' }}</strong>{% if summary.unknown_days %}<small>Vollständige Modelle</small>{% endif %}</div></article>
 </section>
 <section class="panel heatmap">
-  <div class="section-head"><div><h2>Auslastung nach Woche</h2><p>Wähle eine Zelle für Tageswerte und Auftragsbeiträge.</p></div>
+  <div class="section-head"><div><h2>Auslastung nach Woche</h2><p>Offener Aufwand gilt je Auftrag über die gesamte Laufzeit. Bei mehreren Zuständigen erscheint derselbe Auftragswert in jeder zugehörigen Zeile.</p></div>
     <div class="legend"><span><i class="free"></i> Frei</span><span><i class="busy"></i> Ausgelastet</span><span><i class="over"></i> Überplant</span><span><i class="unknown"></i> Unbekannt</span></div>
   </div>
   {% if grid %}
   <div class="table-wrap" tabindex="0" aria-label="Horizontal scrollbare Wochenübersicht">
     <table class="heat">
-      <thead><tr><th scope="col">Mitarbeiter</th>{% for w in weeks %}<th scope="col"><a href="{{ url_for('web.week_detail', start=w.start, end=w.end, team=team_id, employee=employee_id) }}">KW {{ w.start.isocalendar().week }}</a><small>{{ w.start.strftime('%d.%m.') }}–{{ w.end.strftime('%d.%m.') }}</small></th>{% endfor %}</tr></thead>
+      <thead><tr><th scope="col">Mitarbeiter</th><th scope="col">Noch einzuplanen<small>Gesamter Auftrag</small></th>{% for w in weeks %}<th scope="col"><a href="{{ url_for('web.week_detail', start=w.start, end=w.end, team=team_id, employee=employee_id) }}">KW {{ w.start.isocalendar().week }}</a><small>{{ w.start.strftime('%d.%m.') }}–{{ w.end.strftime('%d.%m.') }}</small></th>{% endfor %}</tr></thead>
       <tbody>
       {% for person, cells in grid %}
         <tr><th scope="row"><span class="person-name">{{ person.name }}</span><small>{{ person.team }}</small></th>
+          <td>{% for p in by_person.get(person.id, []) %}<a href="{{ url_for('web.projects_view', _anchor='projekt-' ~ p.id) }}">{{ p.title }}</a>
+            <strong>{{ 'Restschätzung offen' if p.needs_estimate else p.unplanned|hours }}</strong>{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
           {% for cell in cells %}
             {% set w = weeks[loop.index0] %}
             {% set tone = 'unknown' if cell.available is none else 'over' if cell.over else 'busy' if cell.available and cell.percent >= 85 else 'free' if cell.available else 'neutral' %}
@@ -40,7 +42,7 @@
         </tr>
       {% endfor %}
       </tbody>
-      <tfoot><tr><th scope="row">Team gesamt</th>{% for total in totals %}<td>
+      <tfoot><tr><th scope="row" colspan="2">Team gesamt</th>{% for total in totals %}<td>
         {{ load_cell(total) }}{% if total.unknown_days %}<small>Teilweise unbekannt</small>{% endif %}
       </td>{% endfor %}</tr></tfoot>
     </table>
@@ -48,3 +50,4 @@
   {% else %}<p class="empty">Keine Mitarbeiter für diese Filterkombination.</p>{% endif %}
 </section>
 {% endblock %}
+

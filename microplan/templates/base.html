@@ -14,7 +14,7 @@
     <a class="brand" href="{{ url_for('web.overview') }}"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span> microPLAN</a>
     <nav aria-label="Hauptnavigation">
       {% for endpoint, label, icon in [
-        ('overview', 'Kapazitätsplanung', '▦'), ('day_plan', 'Tagesplanung', '☷'),
+        ('overview', 'Kapazitätsplanung', '▦'), ('year_view', 'Jahresübersicht', '▤'), ('day_plan', 'Tagesplanung', '☷'),
         ('projects_view', 'Projekte', '▣'), ('tasks_view', 'Aufgaben & Fristen', '✓'),
         ('month', 'Monatsübersicht', '▤'), ('issues', 'Klärungsliste', '◇'),
         ('calendar', 'Outlook-Demo', '▢'), ('import_view', 'Excel-Import', '⇩')
@@ -40,3 +40,4 @@
 </div>
 </body>
 </html>
+
