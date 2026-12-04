@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block subtitle %}<p>{{ project.eo_key }} · {{ source_key }} · {{ entries|length }} Zeilen</p>{% endblock %}
+{% block action %}<a class="button" href="{{ url_for('web.import_view') }}">Andere Datei wählen</a>{% endblock %}
+{% block content %}
+<p class="notice">Die Vorschau speichert keine Aufgaben. Fälligkeiten werden als Fristen übernommen.</p>
+{% if missing %}<div class="notice warning"><strong>In der Datei nicht gefunden</strong><ul>{% for m in missing %}<li>{{ m.title }} bleibt erhalten.</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{{ url_for('web.confirm_import') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="token" value="{{ token }}">
+  {% for item in entries %}
+  {% set row = item.row %}
+  {% set label = {'new':'Neue Aufgabe','update':'Änderung vorgeschlagen','same':'Unverändert','review':'Zuordnung prüfen','ambiguous':'Mehrdeutige Zuordnung','invalid':'Ungültige Zeile'}[item.action] %}
+  <section class="panel stack">
+    <div class="section-head"><div><h2>{{ item.title }}</h2><p>Zeile {{ row }} · {{ label }}{% if item.previous and item.due != item.previous.due %} · bisher {{ item.previous.due|de_date }}{% endif %}</p></div><span class="pill">Frist {{ item.due|de_date }}</span></div>
+    {% if item.description %}<p class="subline">{{ item.description }}</p>{% endif %}
+    {% if item.people %}<p class="subline">Zuständig laut Datei: {{ item.people }}</p>{% endif %}
+    {% if item.note %}<p class="subline">Notiz: {{ item.note }}</p>{% endif %}
+    {% if item.manual %}<p class="notice warning inset">Die bestehende Aufgabe wurde manuell bearbeitet. Eine bewusste Übernahme ersetzt die Aufgabenfelder.</p>{% endif %}
+    {% for error in item.errors %}<p class="notice error inset">{{ error }}</p>{% endfor %}
+    {% set fatal = namespace(any=false) %}
+    {% for error in item.errors if not error.startswith('Unbekannter Status') %}{% set fatal.any = true %}{% endfor %}
+    {% if not fatal.any %}
+    <div class="form-grid">
+      <label>Entscheidung
+        <select name="decision_{{ row }}">
+          <option value="skip" {% if item.action not in ['new', 'update'] or item.errors %}selected{% endif %}>{{ 'Unverändert lassen' if item.action == 'same' else 'Überspringen' }}</option>
+          {% if item.action == 'new' %}<option value="new" {% if not item.errors %}selected{% endif %}>Neu anlegen</option>
+          {% elif item.match %}<option value="apply" {% if item.action == 'update' and not item.errors %}selected{% endif %}>Änderungen für „{{ item.match.title }}“ übernehmen</option>
+          {% elif item.action == 'ambiguous' %}<option value="new">Bewusst neu anlegen</option>
+            {% for option in item.choices %}<option value="{{ option.task_id }}">„{{ option.title }}“ aktualisieren</option>{% endfor %}
+          {% endif %}
+        </select>
+      </label>
+      <label>Status <select name="status_{{ row }}">
+        {% if item.status not in choices %}<option value="">Status zuordnen</option>{% endif %}
+        {% for status in choices %}<option {% if status == item.status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+      </select></label>
+      <fieldset class="wide choices"><legend>Interne Zuständige</legend>{% for p in people %}
+        <label><input type="checkbox" name="people_{{ row }}" value="{{ p.id }}" {% if p.id in item.people_ids %}checked{% endif %}>{{ p.name }}</label>
+      {% endfor %}</fieldset>
+      <label class="wide">Externe Beteiligte <input name="external_{{ row }}" value="{{ item.external_people }}" maxlength="2000"></label>
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+  <button class="button primary">Auswahl übernehmen</button>
+</form>
+{% endblock %}

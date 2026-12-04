@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block subtitle %}<p>Synthetische Termine mit internen Teilnehmern und expliziter EO-Zuordnung.</p>{% endblock %}
+{% block content %}
+<section class="panel"><div class="table-wrap"><table class="data">
+<thead><tr><th>Termin</th><th>Beginn / Ende</th><th>Teilnehmer</th><th>Auftrag</th><th>Status</th></tr></thead>
+<tbody>{% for e in events %}<tr>
+  <td><a href="{{ url_for('web.event_edit', key=e.id) }}">{{ e.title }}</a><small>{{ locations[e.location] }}</small></td>
+  <td>{{ e.starts|de_time }}<small>{{ e.ends|de_time }}</small></td>
+  <td>{% for p in participants.get(e.id, []) %}<div>{{ p.name }}{% if p.assignment_id %} · Einsatz verknüpft{% endif %}</div>{% endfor %}
+    {% if e.external_people %}<small>Extern: {{ e.external_people }}</small>{% endif %}</td>
+  <td>{{ projects[e.project_id].eo_key if e.project_id else 'Unzugeordnet' }}</td><td>{{ statuses[e.status] }}</td>
+</tr>{% else %}<tr><td colspan="5">Keine Demotermine vorhanden.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

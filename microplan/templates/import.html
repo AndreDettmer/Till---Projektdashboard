@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block subtitle %}<p>Projektplan prüfen, Zuständigkeiten zuordnen und Aufgaben übernehmen.</p>{% endblock %}
+{% block action %}<a class="button" href="{{ url_for('web.example') }}">Beispiel-XLSX herunterladen</a>{% endblock %}
+{% block content %}
+<form class="panel form-grid narrow" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label class="wide">EO-Auftrag <select name="project_id" aria-label="EO-Auftrag" required><option value="">Auftrag auswählen</option>
+    {% for p in projects %}<option value="{{ p.id }}" {% if request.form.get('project_id')|int == p.id %}selected{% endif %}>{{ p.eo_key }} · {{ p.customer }} · {{ p.title }}</option>{% endfor %}</select></label>
+  <label class="wide">Planname <input name="source_key" maxlength="80" placeholder="z. B. Kundenprojektplan" value="{{ request.form.get('source_key', '') }}" required>
+    <small>Für denselben Plan bei jedem Import denselben Namen verwenden.</small></label>
+  <label class="wide upload">Projektplan auswählen <input type="file" name="workbook" accept=".xlsx" required><small>XLSX mit Tabellenblatt „Projektplan“ · bis 2 MB</small></label>
+  <div class="wide"><button class="button primary">Vorschau erstellen</button></div>
+</form>
+{% endblock %}

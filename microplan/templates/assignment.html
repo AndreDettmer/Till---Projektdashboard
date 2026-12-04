@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import person_options, project_options %}
+{% block subtitle %}<p>Beginn und Ende in der Zeitzone Europe/Berlin eingeben.</p>{% endblock %}
+{% block action %}<a class="button" href="{{ url_for('web.day_plan') }}">Zur Tagesplanung</a>{% endblock %}
+{% block content %}
+<form class="panel form-grid narrow" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if values.version %}<input type="hidden" name="version" value="{{ values.version }}">{% endif %}
+  <label class="wide">Titel <input name="title" value="{{ values.title|default('') }}" maxlength="160" required></label>
+  <label>Mitarbeiter <select name="employee_id" required>{{ person_options(people, values.employee_id) }}</select></label>
+  <label>Einsatzart <select name="kind">{% for key, label in kinds.items() if key != 'absence' %}<option value="{{ key }}" {% if key == values.kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Beginn <input name="starts" placeholder="TT.MM.JJJJ HH:MM" value="{{ values.starts }}" required></label>
+  <label>Ende <input name="ends" placeholder="TT.MM.JJJJ HH:MM" value="{{ values.ends }}" required></label>
+  <label>Status <select name="status">{% for key, label in statuses.items() %}<option value="{{ key }}" {% if key == values.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Terminart <select name="location">{% for key, label in locations.items() %}<option value="{{ key }}" {% if key == values.location %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="wide">Auftrag <select name="project_id">{{ project_options(projects, values.project_id) }}</select></label>
+  <label class="wide">Aufgabe <select name="task_id"><option value="">Ohne Aufgabe</option>
+    {% for task in tasks %}<option value="{{ task.id }}" {% if task.id == values.task_id %}selected{% endif %}>{{ task.title }}</option>{% endfor %}</select></label>
+  <label class="wide">Reise zu Einsatz <select name="travel_for"><option value="">Ohne Verknüpfung</option>
+    {% for target in targets %}<option value="{{ target.id }}" {% if target.id == values.travel_for %}selected{% endif %}>{{ target.starts|de_time }} · {{ target.employee }} · {{ target.title }}</option>{% endfor %}</select></label>
+  <div class="wide"><button class="button primary">Einsatz speichern</button></div>
+</form>
+{% endblock %}

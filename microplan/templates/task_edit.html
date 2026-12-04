@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block subtitle %}<p>{{ task.source }} · Frist ohne Kapazitätsbuchung</p>{% endblock %}
+{% block content %}
+{% if error %}<p class="notice error">{{ error }}</p>{% endif %}
+<form class="panel form-grid narrow" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ version }}">
+  <label class="wide">Titel <input name="title" value="{{ values.title }}" required maxlength="2000"></label>
+  <label class="wide">Beschreibung <textarea name="description" maxlength="2000">{{ values.description }}</textarea></label>
+  <label>Frist <input name="due" placeholder="TT.MM.JJJJ" value="{% if request.method == 'POST' %}{{ request.form.get('due', '') }}{% elif values.due %}{{ values.due|de_date }}{% endif %}"></label>
+  <label>Status <select name="status">{% for choice in choices %}<option {% if choice == values.status %}selected{% endif %}>{{ choice }}</option>{% endfor %}</select></label>
+  <fieldset class="wide choices"><legend>Interne Zuständige</legend>{% for p in people %}<label><input type="checkbox" name="people_ids" value="{{ p.id }}" {% if p.id in values.people_ids %}checked{% endif %}>{{ p.name }}</label>{% endfor %}</fieldset>
+  <label class="wide">Externe Beteiligte <input name="external_people" value="{{ values.external_people }}" maxlength="2000"></label>
+  <label class="wide">Notiz / nächster Schritt <textarea name="note" maxlength="2000">{{ values.note }}</textarea></label>
+  <div class="wide button-row"><button class="button primary">Aufgabe speichern</button><a class="button" href="{{ url_for('web.tasks_view') }}">Zurück</a></div>
+</form>
+{% endblock %}

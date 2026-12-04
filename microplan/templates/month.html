@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import filters, stale_banner %}
+{% block subtitle %}<p>Reale Kalendertage, Sollzeiten und Beratungstage je Mitarbeiter.</p>{% endblock %}
+{% block content %}
+<form class="filter panel">
+  <label>Monat <input name="month" value="{{ month_label }}" placeholder="MM.JJJJ" size="9" required></label>
+  {{ filters(teams, people, team_id, employee_id) }} <button class="button">Anwenden</button>
+</form>
+{{ stale_banner(stale) }}
+<form class="filter panel" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}">
+  <label>Stunden pro Beratungstag <input name="consulting_day" value="{{ unit|hour_form }}" inputmode="decimal" required></label>
+  <button class="button">Beratungstag speichern</button><small>Berechnung: freie Stunden ÷ Stunden pro Beratungstag.</small>
+</form>
+<section class="panel"><div class="table-wrap">
+<table class="data"><thead><tr><th>Mitarbeiter</th><th>Soll</th><th>Sperren</th><th>Verfügbar</th><th>Belegt</th><th>Frei</th><th>Überplant</th><th>Freie Beratungstage</th></tr></thead>
+<tbody>{% for person, totals in summary %}
+  <tr><th scope="row">{{ person.name }}<small>{{ person.team }}</small></th>
+  <td>{{ totals.target|hours if not totals.unknown_days else 'Unbekannt' }}</td><td>{{ totals.blocked|hours if not totals.unknown_days else '—' }}</td>
+  <td>{{ totals.available|hours if not totals.unknown_days else 'Unbekannt' }}</td><td>{{ totals.booked|hours }}</td>
+  <td>{{ totals.free|hours }}</td><td>{{ totals.over|hours }}</td>
+  <td>{{ ('%.2f'|format(totals.free/unit)).replace('.', ',') if totals.free is not none else '—' }}</td></tr>
+{% else %}<tr><td colspan="8">Keine Mitarbeiter für diese Filterkombination.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+
+<details class="panel stack region-panel" id="feiertagsregion">
+  <summary>Feiertagsregion je Arbeitszeitmodell</summary>
+  <p class="subline">Die Region gilt für den gesamten Gültigkeitszeitraum des Modells. Die Demomodelle beginnen mit Niedersachsen.</p>
+  {% for model in models %}
+    <form class="filter" method="post" action="{{ url_for('web.work_region', key=model.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}">
+      <input type="hidden" name="previous_region" value="{{ model.region }}">
+      <label>{{ model.name }} · ab {{ model.valid_from|de_date }}
+        <select name="region" aria-label="Feiertagsregion für {{ model.name }}">
+          {% for key, label in regions.items() %}<option value="{{ key }}" {% if model.region == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="button">Region speichern</button>
+    </form>
+  {% else %}<p class="empty">Keine Arbeitszeitmodelle für diesen Filter.</p>{% endfor %}
+</details>
+{% endblock %}
