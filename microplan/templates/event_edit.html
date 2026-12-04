@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import project_options %}
+{% block subtitle %}<p>{{ event.title }} · {{ event.starts|de_time }} – {{ event.ends|de_time }}</p>{% endblock %}
+{% block action %}<a class="button" href="{{ url_for('web.calendar') }}">Zum Kalender</a>{% endblock %}
+{% block content %}
+<form class="panel form-grid narrow" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ request.form.get('version', event.version) }}">
+  <label class="wide">EO-Auftrag <select name="project_id">{{ project_options(projects, request.form.get('project_id', event.project_id)|int if request.method == 'POST' else event.project_id) }}</select></label>
+  {% for p in participants %}
+  <fieldset class="wide form-grid field-group"><legend>{{ p.name }}</legend>
+    {% set current = request.form.get('link_' ~ p.employee_id)|int if request.method == 'POST' else p.assignment_id %}
+    <label class="wide">Vorhandener Einsatz <select name="link_{{ p.employee_id }}"><option value="">Kein vorhandener Einsatz</option>
+      {% for a in assignments if a.employee_id == p.employee_id and a.kind != 'travel' %}<option value="{{ a.id }}" {% if a.id == current %}selected{% endif %}>{{ a.title }} · {{ a.eo_key or 'Ohne Auftrag' }}</option>{% endfor %}
+      {% if current and current not in (assignments|map(attribute='id')|list) %}<option value="{{ current }}" selected>Verknüpfter Einsatz mit abweichender Zeit ({{ current }})</option>{% endif %}
+    </select></label>
+    {% set travel = request.form.get('travel_' ~ p.employee_id)|int if request.method == 'POST' else p.travel_id %}
+    <label class="wide">Reise <select name="travel_{{ p.employee_id }}"><option value="">Keine verknüpfte Reise</option>
+      {% for a in assignments if a.employee_id == p.employee_id and a.kind == 'travel' %}<option value="{{ a.id }}" {% if a.id == travel %}selected{% endif %}>{{ a.starts|de_time }} · {{ a.title }} · {{ a.eo_key or 'Ohne Auftrag' }}</option>{% endfor %}
+    </select></label>
+  </fieldset>
+  {% endfor %}
+  <p class="wide muted">Ein verknüpfter manueller Einsatz bestimmt die gezählte Belegung. Person, Terminzeit und Auftrag müssen beim Verknüpfen übereinstimmen.</p>
+  <div class="wide"><button class="button primary">Zuordnung speichern</button></div>
+</form>
+{% endblock %}

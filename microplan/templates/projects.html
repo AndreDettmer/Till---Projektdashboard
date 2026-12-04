@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import dates, stale_banner %}
+{% block subtitle %}<p>Beratungsbudget und künftigen Bedarf je EO-Auftrag nachvollziehen.</p>{% endblock %}
+{% block content %}
+<form class="panel filter">{{ dates(start, end) }} <button class="button">Zeitraum anwenden</button></form>
+{{ stale_banner(stale) }}
+<div class="project-grid">
+{% for p in budgets %}
+  <article class="panel project" id="projekt-{{ p.id }}">
+    <div class="project-head"><p class="eyebrow">{{ p.eo_key }} · {{ p.customer }}</p><h2>{{ p.title }}</h2><p>{{ p.starts|de_date }} – {{ p.ends|de_date }}</p></div>
+    {% if p.needs_estimate %}<p class="notice warning">Budget überschritten. Die Restschätzung ist offen.</p>{% endif %}
+    {% if p.excess %}<p class="notice warning">Eingeplante Beratung übersteigt den Restaufwand um {{ p.excess|hours }}.</p>{% endif %}
+    <dl class="key-values">
+      <div><dt>Beratungsbudget</dt><dd>{{ p.budget|hours }}</dd></div>
+      <div><dt>Beratung Ist</dt><dd>{{ p.actual|hours }}</dd></div>
+      <div><dt>Reise Ist</dt><dd>{{ p.travel_actual|hours }}</dd></div>
+      <div><dt>Rechnerischer Budgetrest</dt><dd>{{ p.budget_rest|hours }}</dd></div>
+      <div><dt>Verbleibender Arbeitsaufwand{% if p.estimate %} · manuell{% else %} · vorläufig{% endif %}</dt><dd>{{ p.remaining|hours if not p.needs_estimate else 'Offen' }}</dd></div>
+      <div><dt>Künftig eingeplant</dt><dd>{{ p.planned|hours }}</dd></div>
+      <div><dt>Davon außerhalb des gewählten Zeitraums</dt><dd>{{ p.outside|hours }}</dd></div>
+      <div class="strong"><dt>Noch einzuplanen · ohne Tagestermin</dt><dd>{{ p.unplanned|hours if not p.needs_estimate else 'Offen' }}</dd></div>
+    </dl>
+    <form method="post" class="estimate" action="{{ url_for('web.estimate', key=p.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="start" value="{{ start }}"><input type="hidden" name="end" value="{{ end }}">
+      <label>Restschätzung in Stunden <input name="hours" inputmode="decimal" required placeholder="z. B. 40" {% if p.estimate %}value="{{ p.estimate.minutes|hour_form }}"{% endif %}></label>
+      <label>Kommentar <input name="comment" maxlength="500" value="{{ p.estimate.comment if p.estimate else '' }}"></label>
+      <button class="button">Schätzung speichern</button>
+    </form>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}

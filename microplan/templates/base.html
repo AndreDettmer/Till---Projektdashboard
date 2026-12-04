@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · microPLAN</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='forms.js') }}"></script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt</a>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('web.overview') }}"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span> microPLAN</a>
+    <nav aria-label="Hauptnavigation">
+      {% for endpoint, label, icon in [
+        ('overview', 'Kapazitätsplanung', '▦'), ('year_view', 'Jahresübersicht', '▤'), ('day_plan', 'Tagesplanung', '☷'),
+        ('projects_view', 'Projekte', '▣'), ('tasks_view', 'Aufgaben & Fristen', '✓'),
+        ('month', 'Monatsübersicht', '▤'), ('issues', 'Klärungsliste', '◇'),
+        ('calendar', 'Outlook-Demo', '▢'), ('import_view', 'Excel-Import', '⇩')
+      ] %}
+        {% set active = request.endpoint == 'web.' ~ endpoint
+          or (endpoint == 'overview' and request.endpoint == 'web.week_detail')
+          or (endpoint == 'day_plan' and request.endpoint == 'web.assignment')
+          or (endpoint == 'tasks_view' and request.endpoint == 'web.task_edit')
+          or (endpoint == 'calendar' and request.endpoint == 'web.event_edit')
+          or (endpoint == 'import_view' and request.endpoint == 'web.confirm_import') %}
+        <a href="{{ url_for('web.' ~ endpoint) }}"{% if active %} aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="demo-label"><span></span> Demo-Modus<small>Synthetische Daten</small></div>
+  </aside>
+  <main id="main">
+    <header class="page-head"><div><h1>{{ title }}</h1>{% block subtitle %}{% endblock %}</div>{% block action %}{% endblock %}</header>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="notice {{ 'error' if category == 'error' else 'success' }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>
+

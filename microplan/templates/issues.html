@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block subtitle %}<p>Planungsfälle vom {{ start|de_date }} bis {{ end|de_date }}, Quellenstand und offene Importentscheidungen.</p>{% endblock %}
+{% block content %}
+<section class="panel stack">
+  <div class="section-head"><h2>Quellenstand</h2></div>
+  <ul class="issue-list">{% for source in stale %}
+    <li><span class="pill warning">Veraltet</span> <strong>{{ source.name }}</strong> · {{ source.error }}
+      <small>Letzter gültiger Datenstand: {{ source.last_good|de_time if source.last_good else 'Noch kein gültiger Stand' }} · Letzter Versuch: {{ source.last_attempt|de_time }}</small></li>
+    {% else %}<li>Keine veralteten Quellen gemeldet.</li>{% endfor %}</ul>
+</section>
+<section class="panel stack">
+  <div class="section-head"><h2>Arbeitszeitmodelle</h2></div>
+  <ul class="issue-list">{% for p in missing %}<li><strong>{{ p.name }}</strong> · Kapazität an {{ p.count }} Tagen unbekannt.</li>
+    {% else %}<li>Arbeitszeitmodelle sind für den Zeitraum vollständig.</li>{% endfor %}</ul>
+</section>
+<section class="panel stack">
+  <div class="section-head"><h2>Zuordnung & Reisezeit</h2></div>
+  <ul class="issue-list">{% for item in entries %}
+    <li><a href="{{ url_for('web.assignment', key=item.id) if item.origin == 'Einsatz' else url_for('web.event_edit', key=item.event_id) }}">{{ item.title }}</a> · {{ names[item.employee_id] }} · {{ item.starts|de_time }}
+      <small>{% if not item.project_id %}Auftrag fehlt. {% endif %}{% if item.kind == 'customer' and item.location == 'unknown' %}Terminart ungeklärt. {% endif %}{% if item.kind == 'customer' and item.location == 'onsite' and not item.has_travel %}Reisezeit ungeklärt. {% endif %}</small></li>
+  {% else %}<li>Keine offenen Zuordnungen oder Reisezeiten im Zeitraum.</li>{% endfor %}</ul>
+</section>
+<section class="panel stack">
+  <div class="section-head"><h2>Importentscheidungen</h2><a href="{{ url_for('web.import_view') }}">Zum Excel-Import</a></div>
+  <ul class="issue-list">{% for row in conflicts %}<li><strong>{{ row.eo_key }} · {{ row.source_key }} · Zeile {{ row.row_number }}</strong><small>{{ row.message }}{% if row.decision == 'missing' %}. Die Aufgabe bleibt erhalten.{% endif %}</small></li>
+    {% else %}<li>Keine offenen Entscheidungen in den zuletzt bestätigten Importen.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

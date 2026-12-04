@@ -1,0 +1,41 @@
+{% macro filters(teams, people, team_id, employee_id) %}
+  <label>Team
+    <select name="team" aria-label="Team" data-team>
+      <option value="">Alle Teams</option>
+      {% for team in teams %}<option value="{{ team.id }}" {% if team.id == team_id %}selected{% endif %}>{{ team.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Mitarbeiter
+    <select name="employee" aria-label="Mitarbeiter" data-employee>
+      <option value="">Alle Mitarbeiter</option>
+      {% for person in people %}<option value="{{ person.id }}" data-team-id="{{ person.team_id }}" {% if person.id == employee_id %}selected{% endif %}>{{ person.name }}</option>{% endfor %}
+    </select>
+  </label>
+{% endmacro %}
+{% macro stale_banner(stale) %}
+  {% if stale %}
+    <div class="notice warning"><strong>Quellenstand veraltet</strong>
+    {{ stale|map(attribute='name')|join(', ') }} · Letzter gültiger Datenstand wird angezeigt.
+    <a href="{{ url_for('web.issues') }}">Zur Klärungsliste</a></div>
+  {% endif %}
+{% endmacro %}
+{% macro dates(start, end) %}
+  <label>Von <input name="start" value="{{ start|de_date }}" placeholder="TT.MM.JJJJ" size="11" required></label>
+  <label>Bis <input name="end" value="{{ end|de_date }}" placeholder="TT.MM.JJJJ" size="11" required></label>
+{% endmacro %}
+{% macro project_options(projects, selected) %}
+  <option value="">Ohne Auftrag</option>
+  {% for p in projects %}<option value="{{ p.id }}" {% if p.id == selected %}selected{% endif %}>{{ p.eo_key }} · {{ p.customer }} · {{ p.title }}</option>{% endfor %}
+{% endmacro %}
+{% macro person_options(people, selected) %}
+  <option value="">Bitte auswählen</option>
+  {% for p in people %}<option value="{{ p.id }}" {% if p.id == selected %}selected{% endif %}>{{ p.name }} · {{ p.team }}</option>{% endfor %}
+{% endmacro %}
+{% macro load_cell(item) %}
+  <div class="cell-metrics">
+    <span>Verf.</span><b>{{ item.available|hours }}</b>
+    <span>Bel.</span><b>{{ item.booked|hours }}</b>
+    <span>Frei</span><b>{{ item.free|hours }}</b>
+    <span>Über</span><b>{{ item.over|hours }}</b>
+  </div>
+{% endmacro %}

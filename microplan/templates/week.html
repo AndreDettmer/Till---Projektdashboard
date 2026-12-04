@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import stale_banner %}
+{% block subtitle %}<p>{{ start|de_date }} – {{ end|de_date }}</p>{% endblock %}
+{% block action %}<a class="button" href="{{ url_for('web.overview', team=team_id, employee=employee_id) }}">Kapazitätsplanung</a>{% endblock %}
+{% block content %}
+{{ stale_banner(stale) }}
+{% for person in selected %}
+<section class="panel stack">
+  <div class="section-head"><div><h2>{{ person.name }}</h2><p>{{ person.team }}</p></div></div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Tag</th><th>Soll</th><th>Abzug</th><th>Verfügbar</th><th>Belegt</th><th>Auftragsbeiträge</th></tr></thead>
+    <tbody>{% for d in plan[person.id] %}
+    <tr>
+      <th scope="row"><a href="{{ url_for('web.day_plan', day=d.day, employee=person.id) }}">{{ d.day|de_date }}</a>{% if d.holiday %}<small>{{ d.holiday }}</small>{% endif %}</th>
+      <td>{{ d.target|hours }}</td><td>{{ d.blocked|hours if d.model else '—' }}</td>
+      <td>{{ d.available|hours if d.model else 'Unbekannt' }}</td><td>{{ d.booked|hours }}</td>
+      <td>{% for (eo, kind), value in d.booked_by.items() %}<div>{{ eo or 'Ohne Auftrag' }} · {{ kinds[kind] }} · {{ value|hours }}</div>{% else %}—{% endfor %}
+        {% if d.outside_travel %}<small>Reise außerhalb der Sollzeit: {{ d.outside_travel|hours }}</small>{% endif %}
+        {% if d.unknown_travel %}<small>Reise bei unbekannter Sollzeit: {{ d.unknown_travel|hours }}</small>{% endif %}
+        {% if d.tentative %}<small>Vorläufig: {{ d.tentative|hours }}</small>{% endif %}
+        {% for first, second in d.conflicts %}<small class="conflict">Überschneidung: {{ first }} / {{ second }}</small>{% endfor %}
+      </td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% else %}<p class="empty">Keine Mitarbeiter für diese Filterkombination.</p>{% endfor %}
+{% endblock %}

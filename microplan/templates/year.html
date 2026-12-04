@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import filters, stale_banner %}
+{% set names = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] %}
+{% block subtitle %}<p>Monatliche Kapazitäten und Projektlaufzeiten im Kalenderjahr {{ year }}.</p>{% endblock %}
+{% block content %}
+<form class="filter panel"><label>Kalenderjahr<input name="year" type="number" min="1900" max="2200" value="{{ year }}" required></label>
+{{ filters(teams, people, team_id, employee_id) }} <button class="button">Anwenden</button></form>
+{{ stale_banner(stale) }}
+<section class="panel"><h2>Kapazität je Monat</h2><p>Ein Monat öffnet die Wochenplanung. Freie und überplante Stunden werden je Tag ermittelt.</p>
+<div class="table-wrap"><table class="heat"><thead><tr><th>Berater</th>{% for name in names %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+<tbody>{% for person, cells in grid %}<tr><th scope="row">{{ person.name }}</th>{% for cell in cells %}{% set a,b = months[loop.index0] %}
+<td><a class="heat-cell {{ 'unknown' if cell.unknown_days else 'over' if cell.over else 'free' }}" href="{{ url_for('web.overview', employee=person.id, team=team_id, start=a, end=b) }}">
+{% if cell.unknown_days %}Unbekannt{% else %}{{ cell.free|hours }} frei{% if cell.over %}<small>{{ cell.over|hours }} überplant</small>{% endif %}{% endif %}</a></td>{% endfor %}</tr>
+{% else %}<tr><td colspan="13">Keine Mitarbeiter für diese Auswahl.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Projektlaufzeiten</h2><p>Die markierten Monate zeigen den Auftragszeitraum. Offene Stunden gelten für die gesamte Laufzeit.</p><div class="table-wrap"><table class="data">
+<thead><tr><th>Auftrag</th><th>Noch einzuplanen</th>{% for name in names %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+<tbody>{% for p in projects %}<tr><th><a href="{{ url_for('web.projects_view', _anchor='projekt-' ~ p.id) }}">{{ p.title }}</a><small>{{ p.starts|de_date }} – {{ p.ends|de_date }}</small></th><td>{{ 'Restschätzung offen' if p.needs_estimate else p.unplanned|hours }}</td>
+{% for a,b in months %}<td>{{ 'läuft' if p.starts <= b.isoformat() and p.ends >= a.isoformat() else '—' }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="14">Keine Aufträge in diesem Jahr für diese Auswahl.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

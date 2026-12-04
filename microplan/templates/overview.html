@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "macros.html" import filters, stale_banner, dates, load_cell %}
+{% block subtitle %}<p>{{ start|de_date }} – {{ end|de_date }} · Wochenübersicht</p>{% endblock %}
+{% block action %}<a class="button primary" href="{{ url_for('web.assignment') }}"><span aria-hidden="true">＋</span> Einsatz planen</a>{% endblock %}
+{% block content %}
+<form class="filter panel" method="get">
+  {{ dates(start, end) }}
+  {{ filters(teams, people, team_id, employee_id) }}
+  <button class="button" type="submit">Anwenden</button>
+  <a class="text-link" href="{{ url_for('web.overview') }}">Zurücksetzen</a>
+</form>
+{{ stale_banner(stale) }}
+<section class="stats" aria-label="Kapazität im gewählten Zeitraum">
+  <article class="stat"><span class="stat-icon lavender" aria-hidden="true">◷</span><div><h2>Verfügbar</h2><strong>{{ summary.known_available|hours if summary.unknown_days and summary.known_available else summary.available|hours }}</strong>{% if summary.unknown_days %}<small>Erfasster Umfang</small>{% endif %}</div></article>
+  <article class="stat"><span class="stat-icon blue" aria-hidden="true">▦</span><div><h2>Belegt</h2><strong>{{ summary.booked|hours }}</strong></div></article>
+  <article class="stat"><span class="stat-icon green" aria-hidden="true">✓</span><div><h2>Frei</h2><strong>{{ summary.free|hours if summary.free or not summary.unknown_days else '—' }}</strong>{% if summary.unknown_days %}<small>Vollständige Modelle</small>{% endif %}</div></article>
+  <article class="stat"><span class="stat-icon coral" aria-hidden="true">!</span><div><h2>Überplant</h2><strong>{{ summary.over|hours if summary.over or not summary.unknown_days else '—' }}</strong>{% if summary.unknown_days %}<small>Vollständige Modelle</small>{% endif %}</div></article>
+</section>
+<section class="panel heatmap">
+  <div class="section-head"><div><h2>Auslastung nach Woche</h2><p>Offener Aufwand gilt je Auftrag über die gesamte Laufzeit. Bei mehreren Zuständigen erscheint derselbe Auftragswert in jeder zugehörigen Zeile.</p></div>
+    <div class="legend"><span><i class="free"></i> Frei</span><span><i class="busy"></i> Ausgelastet</span><span><i class="over"></i> Überplant</span><span><i class="unknown"></i> Unbekannt</span></div>
+  </div>
+  {% if grid %}
+  <div class="table-wrap" tabindex="0" aria-label="Horizontal scrollbare Wochenübersicht">
+    <table class="heat">
+      <thead><tr><th scope="col">Mitarbeiter</th><th scope="col">Noch einzuplanen<small>Gesamter Auftrag</small></th>{% for w in weeks %}<th scope="col"><a href="{{ url_for('web.week_detail', start=w.start, end=w.end, team=team_id, employee=employee_id) }}">KW {{ w.start.isocalendar().week }}</a><small>{{ w.start.strftime('%d.%m.') }}–{{ w.end.strftime('%d.%m.') }}</small></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for person, cells in grid %}
+        <tr><th scope="row"><span class="person-name">{{ person.name }}</span><small>{{ person.team }}</small></th>
+          <td>{% for p in by_person.get(person.id, []) %}<a href="{{ url_for('web.projects_view', _anchor='projekt-' ~ p.id) }}">{{ p.title }}</a>
+            <strong>{{ 'Restschätzung offen' if p.needs_estimate else p.unplanned|hours }}</strong>{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
+          {% for cell in cells %}
+            {% set w = weeks[loop.index0] %}
+            {% set tone = 'unknown' if cell.available is none else 'over' if cell.over else 'busy' if cell.available and cell.percent >= 85 else 'free' if cell.available else 'neutral' %}
+            <td><a class="heat-cell {{ tone }}" href="{{ url_for('web.week_detail', start=w.start, end=w.end, employee=person.id, team=team_id) }}">
+              {% if cell.available is none %}<strong>Unbekannt</strong>{% elif cell.percent is not none %}<strong>{{ cell.percent }} %</strong>
+              {% else %}<strong>0 h Kapazität</strong>{% endif %}
+              {{ load_cell(cell) }}
+              {% if cell.conflicts %}<small class="conflict">{{ cell.conflicts }} Konflikt{% if cell.conflicts != 1 %}e{% endif %}</small>{% endif %}
+            </a></td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="2">Team gesamt</th>{% for total in totals %}<td>
+        {{ load_cell(total) }}{% if total.unknown_days %}<small>Teilweise unbekannt</small>{% endif %}
+      </td>{% endfor %}</tr></tfoot>
+    </table>
+  </div>
+  {% else %}<p class="empty">Keine Mitarbeiter für diese Filterkombination.</p>{% endif %}
+</section>
+{% endblock %}
+
